@@ -114,6 +114,11 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
   (`dolni-bela-17_0951` = fol. 95), takže u knih se souvislou foliací je **snímek ≈ folio**.
   Odkaz z cizího rodokmenu (MyHeritage) s `…_0450` v adrese je proto folio 45, ne snímek – stáhni i sousední snímek.
 - `link <kniha> <snímek>` → trvalý odkaz, `svazek <kniha>` → `svazky.json` (klíč `pf_<kniha>`).
+- **Listování víc snímků** (hledaný zápis bez rejstříku): `tools/listovani.py <kniha> <od> <do> [--ctvrtiny]` stáhne
+  snímky přes brzdu a rozřeže je na dlaždice (levá/pravá strana, s `--ctvrtiny` i horní/dolní půlka) – 0 tokenů.
+  Dlaždice pak projde pomocník `listovani-matrik` (`agents/listovani-matrik.md` v pluginu) a vrátí jen krátkou
+  tabulku kandidátů; přesný přepis dělá hlavní relace. Vyplatí se zhruba nad 6 snímků. Kromě matrik umí i úřední
+  knihy, sčítání a kroniky (`chronicle/…`).
 - **Tempo:** portál žádá 10 s mezi dotazy (robots.txt „Crawl-delay: 10“) – brzda to drží sama, i u snímků.
 - Bez prohlížečového User-Agentu portál vrací 403 (nástroj ho posílá). Jmenné hledání portál nemá – indexy jsou jen uvnitř knih
   (`*i`, `ooi`, `+i` v seznamu knih fary).
@@ -502,13 +507,17 @@ Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`
 - **Soupis poddaných podle víry 1651** – celé rodiny s věkem, po krajích; edice Národního archivu jako PDF
   (nacr.cz, hledej „Soupis poddaných podle víry“ + kraj). Fulltext v PDF, příjmení často bez diakritiky / s jinou ortografií
   (Šaršoun → „Šaroun“, dlouhé ſ jako f). Ves je v rámci panství; poznamenej si stránku edice.
-- **Berní rula 1654** – jen hospodáři s půdou; edice a rejstříky v knihovnách (Kramerius/DNNT).
+- **Berní rula 1654** – jen hospodáři s půdou; edice a rejstříky v knihovnách (Kramerius/DNNT). Fulltext edice prohledá
+  `tools/bernirula.py` (`svazky`, `hledej '<výraz>' [svazek]`, `obec "<Obec>"`, `davka`) – jen úryvky z veřejného vyhledávání
+  Krameria (obrázky stránek DNNT jsou jen pro přihlášené), přes brzdu a mezipaměť.
 - **Gruntovní (pozemkové) knihy** – převody domů z otce na syna; online jen část: SOA Plzeň téměř vše, SOA Praha část,
   **SOA Třeboň** pozemkové knihy velkostatků (jen v prohlížeči: stránka obce → „Pozemkové knihy“; kniha je vidět jen
   u obce, ke které je přiřazená – hledej i u sídla panství), **ZA Opava** urbáře a pozemkové knihy v Digitální
   badatelně (snímky na stejném serveru jako matriky). Část knih z Třeboně a Opavy je i na FamilySearch („Czech Republic,
   Land Records, 1450–1889“). Ostatní archivy spíš badatelna. Fond „Velkostatek <panství>“.
 - **Mapy stabilního katastru (1824–43)** – kde stál dům s číslem popisným: ags.cuzk.gov.cz/archiv (Archiv ČÚZK; stará adresa archivnimapy.cuzk.cz už nefunguje).
+  Uložené výřezy map úsporně čte `tools/mapa.py`: `prehled` (zmenšenina s očíslovanou mřížkou), `vyrez` (buňka, rozsah,
+  `--cervena` = jen červený inkoust – čísla popisná), `body` (převod dnešní polohy z RÚIAN na starou mapu přes vlícovací body).
   Na **císařských otiscích** chybí u části listů barvy a čísla domů. Lepší jsou **indikační skici**: mají čísla domů
   a u pozemků jméno majitele („N. 13“ = patří k domu čp. 13). Dům bez pozemků mimo ves = domkář bez polí.
   Jméno majitele samotného domu bývá jen v písemném operátu (archiv, ne online). Výřezy map patří na web k rodině.
