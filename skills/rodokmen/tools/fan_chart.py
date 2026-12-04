@@ -9,7 +9,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.environ.get("RODOKMEN_PROJEKT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # RODOKMEN_PROJEKT = složka projektu, když nástroje leží jinde
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "vystupy")
 WEB = "--web" in sys.argv
 HREFS = {int(k): v for k, v in json.load(open(sys.argv[sys.argv.index("--web") + 1])).items()} if WEB else {}
@@ -25,17 +25,17 @@ exec(open(os.path.join(ROOT, "data", "osoby.py"), encoding="utf-8-sig").read(), 
 P, LINES = ns["P"], ns.get("LINES", {})
 WEBCFG = json.load(open(os.path.join(ROOT, "data", "web.json"), encoding="utf-8-sig")) if os.path.exists(os.path.join(ROOT, "data", "web.json")) else {}
 
-W, H = (4520, 4520) if WEB else (4600, 5650)
-CX, CY = (2260, 2260) if WEB else (W / 2, 2760)
+W, H = (4760, 4760) if WEB else (4840, 5890)
+CX, CY = (2380, 2380) if WEB else (W / 2, 2880)
 RINGS = [(0, 240), (240, 440), (440, 650), (650, 880), (880, 1100), (1100, 1380),
-         (1380, 1640), (1640, 1870), (1870, 2010), (2010, 2130), (2130, 2240)]
+         (1380, 1640), (1640, 1870), (1870, 2010), (2010, 2130), (2130, 2240), (2240, 2350)]   # 12. prstenec (generace 11)
 BASE = {8: "#EFB45F", 9: "#F09A78", 10: "#E58AA6", 11: "#B99AE0",
         12: "#86B8E8", 13: "#6FCBB9", 14: "#9CD17A", 15: "#D3D46A"}
-LIGHT = {3: 0.0, 4: 0.18, 5: 0.32, 6: 0.44, 7: 0.55, 8: 0.64, 9: 0.72, 10: 0.78}
+LIGHT = {3: 0.0, 4: 0.18, 5: 0.32, 6: 0.44, 7: 0.55, 8: 0.64, 9: 0.72, 10: 0.78, 11: 0.82}
 SIDE_COL = {0: "#E9DFCF", 1: "#D6E2EC"}          # father / mother half, generations 1–2
 EMPTY, FONT = "#ECE8E0", "Helvetica Neue, Helvetica, Arial, sans-serif"
-MINF = {5: 15, 6: 13, 7: 11, 8: 9.5, 9: 8.5, 10: 7.5}
-MAXF = {5: 26, 6: 22, 7: 18, 8: 14, 9: 11, 10: 9}
+MINF = {5: 15, 6: 13, 7: 11, 8: 9.5, 9: 8.5, 10: 7.5, 11: 6}
+MAXF = {5: 26, 6: 22, 7: 18, 8: 14, 9: 11, 10: 9, 11: 8}
 
 
 def mix(hex_, t):
@@ -121,7 +121,7 @@ def fit(text, avail, fmax, fmin):
 
 paths, defs, texts, links = [], [], [], []
 slots = sorted({k for k in P if gen(k) < len(RINGS)} |   # vějíř má 11 prstenců (generace 0–10); starší předky vynech
-               {c for k in P for c in (2 * k, 2 * k + 1) if gen(c) <= 10 and k in P})
+               {c for k in P for c in (2 * k, 2 * k + 1) if gen(c) < len(RINGS) and k in P})
 for k in slots:
     g = gen(k)
     r0, r1 = RINGS[g]
@@ -207,7 +207,7 @@ maxg = max(gen(k) for k in P)
 title = (f'<text x="{W / 2}" y="250" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="128" fill="#3B2E22">{html.escape(WEBCFG.get("nazev", "Rodokmen"))}</text>'
          f'<text x="{W / 2}" y="370" text-anchor="middle" font-size="50" fill="#6B5A48">{len(known)} známých předků v {maxg + 1} generacích · {len(doc)} doloženo matrikou · {len(recs)} matričních zápisů</text>')
 
-lx, ly = 300, CY + 2240 + 170
+lx, ly = 300, CY + RINGS[-1][1] + 170
 legend = []
 items = [(k, LINES[k][0]) for k in range(8, 16) if k in LINES]
 

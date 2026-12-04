@@ -14,6 +14,11 @@ Použití (z kořene projektu `python3 -I tools/portafontium.py …`, na Windows
                                                 x0,y0,x1,y1 = jen výřez (zlomky 0..1)
   portafontium.py link <kniha> <snímek>      -> trvalý odkaz na snímek (pole „odkaz“ v zaznamy.json)
   portafontium.py svazek <kniha>             -> zapíše svazek do data/svazky.json (klíč pf_<kniha>)
+  portafontium.py scitani <id> <čp>          -> sčítání lidu: stránka domu čp. (id = číslo /iipimage/<id> u obce
+                                                v seznamu okresu, např. /census/soap-kt/1880/okres-<okres> = 1. dům)
+<kniha> může být i úřední kniha nebo sčítání: cesta od kořene webu, např. „amtsbuch/soap-pn/vs-<panství>/i<číslo>“
+(pozemková kniha), „iipimage/34419307“ (sčítání, dům) nebo „chronicle/soap-kt/<fond>-obec-<obec>-<od>-<do>“
+(kronika) – info / snimek / link / svazek fungují stejně.
 Snímek = pořadové číslo náhledu v prohlížeči portálu (1, 2, 3…). Stránky knih se ukládají do pracovni/.cache_pf/.
 Ber ohled na server: stahuj jen snímky, které čteš.
 """
@@ -28,7 +33,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 BASE = "https://www.portafontium.eu"
 ARCHIV = "soap-pn"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.environ.get("RODOKMEN_PROJEKT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # RODOKMEN_PROJEKT = složka projektu, když nástroje leží jinde
 CACHE = os.path.join(ROOT, "pracovni", ".cache_pf")
 UA = {"User-Agent": "Mozilla/5.0 (rodokmen)"}   # bez prohlížečového User-Agentu portál vrací 403
 PAUZA = 0.5   # s před každým požadavkem – ohled na server i při volání ve smyčce
@@ -110,13 +115,26 @@ def text(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s)).replace("\xa0", " ")).strip()
 
 
+CESTY = ("amtsbuch/", "iipimage/", "census/", "chronicle/")   # úřední knihy (pozemkové knihy…), sčítání lidu, kroniky – mimo matriky
+
+
+def cesta_knihy(kniha):
+    """(klíč pro mezipaměť a svazky, adresa stránky). Matrika = poslední část adresy („<fara>-03“),
+    úřední kniha / sčítání = cesta od kořene webu („amtsbuch/soap-pn/vs-<panství>/i<číslo>“, „iipimage/34419307“)."""
+    c = re.sub(r"^https?://[^/]+", "", kniha).split("?")[0].strip("/")
+    if c.startswith(CESTY):
+        return c.replace("/", "_"), "/" + c
+    k = c.split("/")[-1]
+    return k, f"/register/{ARCHIV}/{k}"
+
+
 def kniha_page(kniha):
-    kniha = kniha.strip("/").split("/")[-1]
+    kniha, url = cesta_knihy(kniha)
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, kniha + ".html")
     if os.path.exists(path):
         return kniha, open(path, encoding="utf-8").read()
-    page = get(f"/register/{ARCHIV}/{kniha}")
+    page = get(url)
     if "data-iip-path" in page:   # kešuj jen opravdovou stránku knihy se snímky
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(page)
@@ -148,7 +166,8 @@ def scan(kniha, n):
         sys.exit(f"{kniha}: snímek {n} neexistuje (kniha má {len(scans)} snímků)")
     path, link = scans[n - 1], links[n - 1]
     stem = os.path.splitext(os.path.basename(path))[0]
-    if not link or link.rsplit("/", 1)[-1] != stem:   # odkaz musí nést stejné jméno souboru jako snímek
+    # odkaz musí nést stejné jméno souboru jako snímek; přípona „!1942“ (rok u snímků kronik) v odkazu chybí
+    if not link or link.rsplit("/", 1)[-1] != stem.split("!")[0]:
         sys.exit(f"{kniha}: k snímku {n} ({stem}) se nepodařilo najít jeho odkaz – portál asi změnil stránku. "
                  "Odkaz neuváděj, nahlas to (poznamky_pro_skill.md).")
     return kniha, fields, path, link
@@ -237,15 +256,40 @@ def zkrat(s, n=300):
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + " …"
 
 
+def scitani(prvni, cp):
+    """Stránka sčítání lidu pro dům čp. <cp>: domy obce mají po sobě jdoucí čísla stránek /iipimage/<id>
+    (od prvního domu, který ukazuje seznam okresu). Odhadne id, ověří čp. v cestě snímku a případně dorovná."""
+    # cesta snímku: census/<archiv>/census-<rok>-<okres>/<obec>/cpNNN nebo bezcpNN (dům bez čísla) – obec i rok musí sedět
+    vzor = re.compile(r'data-iip-path="(census/[^"]*?)/(bez)?cp(\d+)')
+    cil, odhad = int(cp), int(prvni) + int(cp) - 1
+    _, page = kniha_page(f"iipimage/{int(prvni)}")
+    m = vzor.search(page)
+    obec = m.group(1) if m else sys.exit(f"iipimage/{prvni} není stránka sčítání lidu")
+    for d in [0] + [s * k for k in range(1, 13) for s in (-1, 1)]:   # od odhadu střídavě dolů a nahoru
+        iid = odhad + d
+        if iid < int(prvni):
+            continue
+        _, page = kniha_page(f"iipimage/{iid}")
+        m = vzor.search(page)
+        if m and m.group(1) == obec and not m.group(2) and int(m.group(3)) == cil:
+            print(f"iipimage/{iid}", "| snímků:", len(re.findall(r"data-iip-path=", page)), "|", BASE + f"/iipimage/{iid}")
+            return
+    sys.exit(f"dům čp. {cp} ve sčítání {obec} nenalezen (v tom roce asi ještě nestál, nebo chybí)")
+
+
 def svazek(kniha):
+    puvodni = kniha
     kniha, fields, scans, _ = info(kniha)
     path = os.path.join(ROOT, "data", "svazky.json")
     d = json.load(open(path, encoding="utf-8-sig")) if os.path.exists(path) else {}
     sig = fields.get("Signatura", kniha)
     popis = "; ".join(x for x in (fields.get("Místo", ""), fields.get("Text desky", "")) if x)
-    d[f"pf_{kniha}"] = {"archiv": "SOA Plzeň – Sbírka matrik západních Čech", "portal": "Porta fontium",
+    archiv = ("SOA Plzeň – Sbírka matrik západních Čech" if "_" not in kniha else
+              "SOA Plzeň – úřední knihy (Porta fontium)" if kniha.startswith("amtsbuch") else
+              "SOA Plzeň / SOkA – kroniky (Porta fontium)" if kniha.startswith("chronicle") else "SOA Plzeň / SOkA – sčítání lidu")
+    d[f"pf_{kniha}"] = {"archiv": archiv, "portal": "Porta fontium",
                         "svazek": f"{sig}, {fields.get('Typ', '')}".strip(", "), "popis": popis[:300],
-                        "snimku": len(scans), "url": f"{BASE}/register/{ARCHIV}/{kniha}"}
+                        "snimku": len(scans), "url": BASE + cesta_knihy(puvodni)[1]}
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(f"pf_{kniha} ->", d[f"pf_{kniha}"]["svazek"])
@@ -290,5 +334,7 @@ if __name__ == "__main__":
         print(BASE + scan(a[1], a[2])[3])
     elif a[0] == "svazek" and len(a) > 1:
         svazek(a[1])
+    elif a[0] == "scitani" and len(a) > 2:
+        scitani(a[1], a[2])
     else:
         sys.exit(__doc__)
