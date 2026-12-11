@@ -95,7 +95,7 @@ def years(y):
         return "* " + ys[0]
     if len(ys) == 1:
         return approx + ys[0]
-    second = "?" if "před" in tail else ("po " if re.search(r"\bpo\b", tail) else "") + \
+    second = "před " + ys[-1] if "před" in tail else ("po " if re.search(r"\bpo\b", tail) else "") + \
         ("≈" if re.search(r"(asi|≈)", tail) else "") + ys[-1]
     return f"{approx}{ys[0]}–{second}"
 
