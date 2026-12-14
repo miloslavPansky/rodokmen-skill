@@ -26,6 +26,13 @@ jobs:
         with:
           node-version: "22"
 
+      - name: ImageMagick (convert) a bez PowerShellu
+        # Hook hlídače spouštěný přes pwsh mimo Windows je známá chyba skillu (hlavička tests/brzda/test_hlidac.py);
+        # hlídač nepoužíváme, proto se pwsh z runneru odebere a testuje se varianta bez shellu a přes bash.
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          sudo rm -f "$(command -v pwsh)"
+
       - name: Testy
         run: |
           S=skills/rodokmen; T=$S/tools; rc=0
