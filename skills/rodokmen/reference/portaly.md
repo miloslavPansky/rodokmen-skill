@@ -72,27 +72,21 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
 - **Každé zobrazení snímku stáhne všechny dlaždice znovu** – i šipka zpět na snímek, který byl právě na obrazovce
   (rám se načte znovu s novým tokenem, mezipaměť prohlížeče nepomůže). Na snímku proto vyřiď všechno najednou: přibliž
   a přečti všechny zápisy, které můžeš potřebovat, než přejdeš dál.
-- Prohlížeč je Zoomify v rámci `ram_obsah`. Postup: snímek okna (scale css) → odečti rohy zápisu → úryvek níže
-  (browser_evaluate) schová panely Navigátor a Náhledy, přiblíží zápis a vrátí odkaz `/<kniha>/<snímek>/<x>/<y>/<zoom>/0`
-  přímo na zápis (do `odkaz`) → snímek okna v rozlišení zařízení do `pracovni/trebon_<kniha>_<snímek>.png` → `vyrez.py`
-  (ořízni lištu nahoře a dole):
-  ```js
-  async () => {
-    const [x0, y0, x1, y1] = [185, 688, 590, 795];   // rohy zápisu na snímku okna (CSS px)
-    const f = document.querySelector('iframe[name=ram_obsah]'), d = f.contentDocument, vp = f.contentWindow.Z.Viewport;
-    if (!d.getElementById('rodokmen-skryj')) d.head.insertAdjacentHTML('beforeend',
-      '<style id="rodokmen-skryj">#navigat_b,#thumbs_b{display:none!important}</style>');
-    const r = f.getBoundingClientRect(), z = vp.getZoom(), c = vp.calculateCurrentCenterCoordinates();
-    const W = vp.getViewW(), H = vp.getViewH();
-    const obr = (x, y) => ({x: (x - r.left - W / 2) / z + c.x, y: (y - r.top - H / 2) / z + c.y});
-    const a = obr(x0, y0), b = obr(x1, y1);
-    vp.zoomAndPanToView((a.x + b.x) / 2, (a.y + b.y) / 2, Math.min(W / (b.x - a.x), H / (b.y - a.y)));
-    await new Promise(ok => setTimeout(ok, 6000));
-    return location.href;
-  }
-  ```
-  Souřadnice ber vždy z aktuálního snímku okna (po načtení stránky nebo `vp.reset()`), ne ze staršího. V Claude in
-  Chrome má snímek obrazovky jiné měřítko než CSS px – souřadnice z něj vynásob `innerWidth / šířka snímku`.
+- Prohlížeč je Zoomify v rámci `ram_obsah`. **Pomocník `tools/digiarchiv.js`:** celý soubor vlož jednou do nástroje pro
+  JavaScript v prohlížeči (browser_evaluate / javascript_tool) na stránce digi.ceskearchivy.cz – uloží se do
+  `localStorage`, po každé navigaci pak stačí `eval(localStorage.rodokmenDA)` (funkce se navigací ztratí, kód ne).
+  - `await zz(x0, y0, x1, y1, m)` přiblíží zápis: rohy odečti ze snímku okna (po načtení nebo po `await rs()`), `m` =
+    `innerWidth / šířka snímku okna`, když snímek není v CSS px (Claude in Chrome, zmenšený snímek). Počká na načtení
+    prohlížeče snímku, schová panely Navigátor a Náhledy a vrátí trvalý odkaz `/<kniha>/<snímek>/<x>/<y>/<zoom>/0`
+    přímo na zápis (do `odkaz`). Pak snímek okna v rozlišení zařízení do `pracovni/trebon_<kniha>_<snímek>.png` →
+    `vyrez.py` (ořízni lištu nahoře a dole).
+  - `poznamky()` vrátí panel „Index | Poznámky uživatelů“ – dobrovolníci tam píšou **rozpis vsí po snímcích** a výpisy
+    rejstříků. `oddily()` z něj rovnou udělá příkazy `mapa_svazku.py oddil …` – spusť je, ať se oddíl vsi už nehledá.
+    Poznámky čti u knih po vsích vždy jako první, ještě před zkušebními snímky.
+  - `pocet()` = počet snímků knihy, `knihy()` = na stránce obce seznam knih (id | text řádku).
+- **Co o knize víš, zapiš do mapy svazku** (`tools/mapa_svazku.py`, data/mapy_svazku.json): rok na každém otevřeném
+  snímku (`bod`), oddíly vsí (`oddil`), prohledaný rozsah i s negativním výsledkem (`proslo`). Než knihu otevřeš,
+  `mapa_svazku.py kde trebon_<kniha> <rok> --obec <obec>` odhadne snímek a upozorní na rozsah, který už někdo prošel.
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `trebon_<kniha>`).
 - Některé fary mají knihy po vesnicích, které nejsou v seznamu knih místa (Vacov → Žár) – hledej podle titulků knih fary.
 - **Civilní matriky (1920–1945) lidí bez vyznání** jsou v knihách okresních úřadů (např. Tábor, kniha 12304) a mají
