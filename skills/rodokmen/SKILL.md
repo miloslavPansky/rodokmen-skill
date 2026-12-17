@@ -103,6 +103,9 @@ Základní smyčka pro každou osobu:
    5. přepis originálu a český překlad do `data/prepisy.json` (nejistá místa „(?)“, nečitelná „[…]“),
    6. osobu/osoby do `data/osoby.py` (`f` fakta, `r` klíč zápisu, `st="doc"`), sourozence a kmotry-příbuzné do `SIDE`;
       klíč zápisu k existující osobě přidej `python3 -I tools/zapis.py odkaz <číslo osoby | část jména z SIDE> <klíč>`.
+   **Víc zápisů najednou** (kroky 1–4, přepis a odkaz z osoby): `python3 -I tools/davka_zapisu.py pracovni/davka.json`
+   – jeden soubor se seznamem zápisů (snímek z Porta fontium nebo soubor, výřez, záznam, přepis, rámeček), `--zkouska`
+   jen vypíše příkazy. Zápis přes dvě stránky: `vyrez.py … --pripoj <druhý snímek> [x0,y0,x1,y1]`.
    Nová obec předků → `tools/mista.py pridej "Obec"` (mapa), nový pradědeček nebo prababička (8–15) → rod do `LINES`.
 6. **Zapiš hledání do deníku** `data/research_log.md` – i neúspěšné, s rozsahem (které roky / snímky jsi prošel)
    a u neúspěšného, jestli s dokladem, nebo jen orientačně (Pomocníci níže).
@@ -266,7 +269,8 @@ a `zdroje/` (výřezy pro web / plné rozlišení), `dokumenty/` (originály od 
 | `cache.py` | sdílená mezipaměť snímků; uložení snímku z prohlížeče |
 | `ged_import.py`, `ftb_export.py` | rodinný strom (GEDCOM, záloha MyHeritage); `--ged-id` vazba osob na strom (`ged`, `uid`) – `data.md` |
 | `ged_export.py` | export rodokmenu do GEDCOM (ZIP s obrázky, `--slozka` rozbalený; do MyHeritage s obrázky jen přes Family Tree Builder) – `data.md` |
-| `vyrez.py`, `ramecek.py`, `overit.py` | výřez zápisu (zlomky stránky), rámeček (zlomky výřezu, `--pozn` poznámka), ověření čtení na dvou polovinách |
+| `davka_zapisu.py` | dávkový zápis nálezů: svazek, snímek, výřez, záznam s odkazem, přepis, rámeček, odkaz z osoby |
+| `vyrez.py`, `ramecek.py`, `overit.py` | výřez zápisu (zlomky stránky; `--pripoj` druhá stránka), rámeček (zlomky výřezu, `--pozn` poznámka), ověření čtení na dvou polovinách |
 | `zapis.py` | zápis do `data/*.json` a odkazů `r` v `osoby.py` beze změny formátu |
 | `mista.py` | místa pro mapu (OpenStreetMap); `navrhni` = skutečné obce v okolí k nejistému čtení |
 | `napady.py` | náměty na zajímavosti z dat |
