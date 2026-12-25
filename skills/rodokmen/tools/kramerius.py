@@ -2,7 +2,7 @@
 """Hledání v Krameriu NK ČR (Národní digitální knihovna, API v5) – úryvky z plného textu a licence každé stránky.
 
 Použití (z kořene projektu; brzdu tools/slusne.py si nástroj načte sám):
-  kramerius.py '<dotaz Solr>' [n]               -> stránky s nálezem: datum | titul | s. strana | LICENCE | uuid + úryvky
+  kramerius.py '<dotaz Solr>' [n] [--verejna]   -> stránky s nálezem: datum | titul | s. strana | LICENCE | uuid + úryvky
         dotaz = Solr nad OCR, např. 'text_ocr:"Jan Novák" AND datum_begin:[1900 TO 1910]'
                 (slovo, "fráze", Novák*, AND/OR; root_title:"Název titulu", rok:[1930 TO 1938])
   kramerius.py stranka <uuid stránky> '<výraz>' -> víc úryvků z jedné stránky (i neveřejné); výraz = slovo, OR výrazů
@@ -16,7 +16,7 @@ Licence (pole dostupnost a dnnt-labels):
              účtem / eduID“) smí jen ČÍST v prohlížeči. Podmínky NDK zakazují stahovat, ukládat, kopírovat a strojově
              vytěžovat (hrozí zablokování účtu) – nástroj proto snímek nestáhne; do dat jen přečtená fakta s citací.
   TERMINÁL = jen na počítačích v Národní knihovně (štítek covid platil jen v době pandemie); případně žádost o kopii.
-Úryvky z vyhledávání (krátké okno kolem slova) vrací Kramerius u všech licencí i bez přihlášení.
+--verejna = jen volná díla. Úryvky z vyhledávání (krátké okno kolem slova) vrací Kramerius u všech licencí i bez přihlášení.
 Dotazy se ukládají do mezipaměti pracovni/kramerius/ (opakovaný dotaz bez sítě); brzda 1 dotaz za 2 s.
 """
 import hashlib, json, os, re, sys, urllib.parse, urllib.request
@@ -106,6 +106,11 @@ def stranka_info(pid):
 def main(a):
     if not a or a[0] in ("-h", "--help"):
         sys.exit(__doc__)
+    verejna = "--verejna" in a
+    a = [x for x in a if x != "--verejna"]
+    if not a or [x for x in a if x.startswith("--")]:   # překlep ve volbě nesmí tiše hledat jinak
+        sys.exit(__doc__)
+    jen = " AND dostupnost:public" if verejna else ""
     c = a[0]
     if c == "stranka":
         pid, vyraz = a[1], a[2]
@@ -117,7 +122,7 @@ def main(a):
             for f in frs:
                 print("  ·", f)
     elif c == "tituly":
-        tot, out = tituly(a[1], int(a[2]) if len(a) > 2 else 15)
+        tot, out = tituly("(%s)%s" % (a[1], jen), int(a[2]) if len(a) > 2 else 15)
         print("stran celkem:", tot)
         for pocet, tit, pid in out:
             print("%6d  %s  %s" % (pocet, tit, pid))
@@ -137,7 +142,7 @@ def main(a):
             f.write(data)
         print("uloženo:", vystup, len(data), "B")
     else:
-        tot, out = hledej(c, int(a[1]) if len(a) > 1 else 30)
+        tot, out = hledej("(%s)%s" % (c, jen), int(a[1]) if len(a) > 1 else 30)
         print("nalezeno stran:", tot, "" if tot <= len(out) else "(vypsáno %d)" % len(out))
         for dat, tit, s, lic, p, frs in out:
             print("- %s | %s | s. %s | %s | %s" % (dat, tit, s, lic, p))
