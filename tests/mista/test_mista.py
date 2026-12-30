@@ -53,6 +53,16 @@ def spust_mista(cache, argv, odpovedi):
     return vystup.getvalue(), json.load(open(out, encoding="utf-8")), dotazy
 
 
+# víc obcí téhož jména: přednost má nejbližší už známým místům
+LH_A = {"class": "place", "type": "village", "lat": "50.70", "lon": "15.00", "display_name": "Lhota, okres Liberec, Liberecký kraj, Česko"}
+LH_B = {"class": "place", "type": "village", "lat": "49.40", "lon": "13.60", "display_name": "Lhota, okres Klatovy, Plzeňský kraj, Česko"}
+LH_JINA = {"class": "place", "type": "village", "lat": "49.41", "lon": "13.61", "display_name": "Dolní Lhota, okres Klatovy, Plzeňský kraj, Česko"}
+ZNAMA = {"Klatovy": {"re": "Klatov", "dotaz": "Klatovy, Česko", "lat": 49.3955, "lon": 13.2951}}
+_v, _c, _ = spust_mista(ZNAMA, ["pridej", "Lhota"], {"Lhota, Česko": [LH_A, LH_JINA, LH_B]})
+ok("jmenovci: vybrána nejbližší známým místům", _c["Lhota"]["lat"] == 49.4 and "VÍC OBCÍ JMÉNA Lhota" in _v and "okres Liberec" in _v, _v)
+_v, _c, _ = spust_mista({}, ["pridej", "Lhota"], {"Lhota, Česko": [LH_A, LH_B]})
+ok("jmenovci: bez známých míst první výsledek", _c["Lhota"]["lat"] == 50.7, _v)
+
 # uzemi(): okres a kraj z adresy, výpis nového místa
 ok("uzemi: okres a kraj", mista.uzemi(VES["display_name"]) == "okres Liberec, Liberecký kraj", mista.uzemi(VES["display_name"]))
 ok("uzemi: bez okresu zbytek adresy", mista.uzemi("Wien, Österreich") == "Österreich")
