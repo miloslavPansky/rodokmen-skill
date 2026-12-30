@@ -96,7 +96,7 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
     Poznámky čti u knih po vsích vždy jako první, ještě před zkušebními snímky.
   - `pocet()` = počet snímků knihy, `knihy()` = na stránce obce seznam knih (id | text řádku).
 - **Co o knize víš, zapiš do mapy svazku** (`tools/mapa_svazku.py`, data/mapy_svazku.json): rok na každém otevřeném
-  snímku (`bod`), oddíly vsí (`oddil`), prohledaný rozsah i s negativním výsledkem (`proslo`). Než knihu otevřeš,
+  snímku (`bod`), oddíly vsí (`oddil`), prohledaný rozsah i s negativním výsledkem (`proslo`), víc záznamů najednou `davka` (JSON). Než knihu otevřeš,
   `mapa_svazku.py kde trebon_<kniha> <rok> --obec <obec>` odhadne snímek a upozorní na rozsah, který už někdo prošel.
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `trebon_<kniha>`).
 - Některé fary mají knihy po vesnicích, které nejsou v seznamu knih místa (Vacov → Žár) – hledej podle titulků knih fary.

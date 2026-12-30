@@ -11,6 +11,11 @@ Použití (z kořene projektu):
       oddíl knihy psané po vsích (snímky od–do); třeba z poznámky dobrovolníka v prohlížeči archivu
   mapa_svazku.py proslo <svazek> <od>-<do> "<co se hledalo>" [--obec <obec>] [--roky R] [--nalezeno]
       prohledaný rozsah snímků; bez --nalezeno = negativní výsledek, který se nemá procházet znovu
+  mapa_svazku.py davka <zaznamy.json> [--zkouska]
+      víc záznamů najednou; nejdřív ověří všechny, při jediné chybě nezapíše nic. Seznam objektů:
+      {"prikaz": "bod", "svazek": "…", "snimek": 12, "rok": "1867-01", "obec": "…"} | {"prikaz": "oddil", "svazek": "…",
+      "obec": "…", "snimky": "10-40", "roky": "1808-1834"} | {"prikaz": "proslo", "svazek": "…", "snimky": "10-14", "co": "…",
+      "nalezeno": true}; --zkouska = jen ověří
   mapa_svazku.py kde <svazek> <rok[-měsíc]> [--obec <obec>]
       odhad snímku: lineárně mezi nejbližšími body (u obce jen body a oddíl té obce); upozorní na už prohledané
   mapa_svazku.py ukaz [<svazek>]
@@ -21,7 +26,7 @@ Použití (z kořene projektu):
 <svazek> = klíč jako v data/svazky.json (pf_<kniha>, trebon_<id>, …); svazek tam být nemusí (kniha bez nálezu).
 Zapisuj průběžně, hned jak na snímku přečteš rok – jeden příkaz, bez sítě. Výsledek kde je odhad: rok na snímku ověř.
 """
-import json, os, re, sys
+import datetime, json, os, re, sys
 
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
     if hasattr(_s, "reconfigure"):
@@ -37,10 +42,11 @@ def nacti():
 
 
 def uloz(data):
-    data = {k: data[k] for k in sorted(data)}
-    with open(SOUBOR, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+    tmp = SOUBOR + ".tmp"   # celý soubor, nebo nic
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({k: data[k] for k in sorted(data)}, f, ensure_ascii=False, indent=1)
         f.write("\n")
+    os.replace(tmp, SOUBOR)
 
 
 def cas(text):
@@ -52,10 +58,11 @@ def cas(text):
 
 
 def rozsah(text):
-    m = re.fullmatch(r"\s*(\d+)\s*[-–]\s*(\d+)\s*", text)
-    if not m or int(m.group(1)) > int(m.group(2)):
-        raise ValueError(f"rozsah „{text}“ piš jako od-do, např. 215-221")
-    return int(m.group(1)), int(m.group(2))
+    m = re.fullmatch(r"\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*", str(text))
+    od, do = (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (1, 0)
+    if od > do:
+        raise ValueError(f"rozsah „{text}“ piš jako od-do, např. 215-221, nebo jedno číslo")
+    return od, do
 
 
 def volby(argv, nazvy, prepinace=()):
@@ -65,6 +72,8 @@ def volby(argv, nazvy, prepinace=()):
         a = argv[i]
         if a in prepinace:
             v[a[2:]] = True
+        elif a.startswith("--") and a not in nazvy:
+            raise ValueError(f"neznámý přepínač {a}")
         elif a in nazvy:
             if i + 1 >= len(argv):
                 raise ValueError(f"{a} potřebuje hodnotu")
@@ -121,50 +130,106 @@ def vypis(klic, sv):
               f"{p['co']}" + (f"  ({p['obec']})" if p.get("obec") else "") + (f"  roky {p['roky']}" if p.get("roky") else ""))
 
 
+def cislo(text):
+    if not re.fullmatch(r"\s*\d+\s*", str(text)):
+        raise ValueError(f"snímek „{text}“ má být číslo")
+    return int(text)
+
+
+def pouzij(data, prikaz, argv):
+    """Provede bod, oddil nebo proslo v paměti (nic neukládá) a vrátí hlášku; chybný vstup = ValueError."""
+    if prikaz == "bod":
+        argv, v = volby(argv, ("--obec", "--folio"))
+        if len(argv) != 3:
+            raise ValueError("bod <svazek> <snímek> <rok[-měsíc]> [--obec O] [--folio F]")
+        cas(argv[2])
+        sn = cislo(argv[1])
+        sv = data.setdefault(argv[0], {})
+        sv["body"] = [b for b in sv.get("body", []) if not (b["sn"] == sn and stejna_obec(b.get("obec"), v.get("obec")))]
+        sv["body"].append({"sn": sn, "rok": argv[2], **{k: v[k] for k in ("obec", "folio") if k in v}})
+        sv["body"].sort(key=lambda b: b["sn"])
+        return f"{argv[0]}: snímek {sn} = {argv[2]}" + (f" ({v['obec']})" if v.get("obec") else "")
+    if prikaz == "oddil":
+        argv, v = volby(argv, ("--roky", "--zdroj"))
+        if len(argv) != 3:
+            raise ValueError("oddil <svazek> <obec> <od>-<do> [--roky R] [--zdroj Z]")
+        od, do = rozsah(argv[2])
+        if v.get("roky"):
+            rozsah(v["roky"])
+        sv = data.setdefault(argv[0], {})
+        sv["oddily"] = [o for o in sv.get("oddily", []) if not stejna_obec(o["obec"], argv[1])]
+        sv["oddily"].append({"obec": argv[1], "od": od, "do": do, **{k: v[k] for k in ("roky", "zdroj") if k in v}})
+        sv["oddily"].sort(key=lambda o: o["od"])
+        return f"{argv[0]}: oddíl {argv[1]} = snímky {od}–{do}"
+    argv, v = volby(argv, ("--obec", "--roky", "--datum"), ("--nalezeno",))
+    if len(argv) != 3:
+        raise ValueError('proslo <svazek> <od>-<do> "<co se hledalo>" [--obec O] [--roky R] [--nalezeno]')
+    od, do = rozsah(argv[1])
+    novy = {"od": od, "do": do, "co": argv[2], "datum": v.get("datum") or datetime.date.today().isoformat(),
+            **{k: v[k] for k in ("obec", "roky") if k in v}, **({"nalezeno": True} if v.get("nalezeno") else {})}
+    proslo = data.setdefault(argv[0], {}).setdefault("proslo", [])
+    bez_data = {k: x for k, x in novy.items() if k != "datum"}
+    if any({k: x for k, x in p.items() if k != "datum"} == bez_data for p in proslo):
+        return f"{argv[0]}: sn. {od}–{do} už zapsané je – {argv[2]}"
+    proslo.append(novy)
+    return f"{argv[0]}: prošlo sn. {od}–{do} – {argv[2]}"
+
+
+DAVKA = {"bod": (("svazek", "snimek", "rok"), ("obec", "folio")), "oddil": (("svazek", "obec", "snimky"), ("roky", "zdroj")),
+         "proslo": (("svazek", "snimky", "co"), ("obec", "roky", "datum", "nalezeno"))}
+
+
+def davka(data, cesta):
+    """Víc záznamů ze souboru JSON; vrátí hlášky, nebo vyhodí ValueError se všemi chybami (pak se nic neuloží)."""
+    try:
+        with open(cesta, encoding="utf-8-sig") as f:
+            zaznamy = json.load(f)
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{cesta}: {e}")
+    if not isinstance(zaznamy, list) or not zaznamy:
+        raise ValueError(f"{cesta}: čekám neprázdný seznam záznamů")
+    hlasky, chyby = [], []
+    for i, z in enumerate(zaznamy, 1):
+        try:
+            prikaz = z.get("prikaz") if isinstance(z, dict) else None
+            if prikaz not in DAVKA:
+                raise ValueError("pole „prikaz“ má být bod, oddil nebo proslo")
+            povinna, dalsi = DAVKA[prikaz]
+            chybi = [p for p in povinna if z.get(p) in (None, "")]
+            nezname = sorted(set(z) - {"prikaz", *povinna, *dalsi})
+            if chybi or nezname:
+                raise ValueError(", ".join([f"chybí pole {p}" for p in chybi] + [f"neznámé pole {p}" for p in nezname]))
+            argv = [str(z[p]) for p in povinna]
+            for p in dalsi:
+                if z.get(p) not in (None, "", False):
+                    argv += [f"--{p}"] if p == "nalezeno" else [f"--{p}", str(z[p])]
+            hlasky.append(pouzij(data, prikaz, argv))
+        except ValueError as e:
+            chyby.append(f"{i}. záznam: {e}")
+    if chyby:
+        raise ValueError(f"{cesta}: nic se nezapsalo\n  " + "\n  ".join(chyby))
+    return hlasky
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         sys.exit(__doc__.strip())
     prikaz, argv = argv[0], argv[1:]
     data = nacti()
     try:
-        if prikaz == "bod":
-            argv, v = volby(argv, ("--obec", "--folio"))
-            if len(argv) != 3:
-                raise ValueError("bod <svazek> <snímek> <rok[-měsíc]> [--obec O] [--folio F]")
-            cas(argv[2])
-            sv = data.setdefault(argv[0], {})
-            sn = int(argv[1])
-            sv["body"] = [b for b in sv.get("body", []) if not (b["sn"] == sn and stejna_obec(b.get("obec"), v.get("obec")))]
-            sv["body"].append({"sn": sn, "rok": argv[2], **{k: v[k] for k in ("obec", "folio") if k in v}})
-            sv["body"].sort(key=lambda b: b["sn"])
+        if prikaz in ("bod", "oddil", "proslo"):
+            hlaska = pouzij(data, prikaz, argv)
             uloz(data)
-            print(f"{argv[0]}: snímek {sn} = {argv[2]}" + (f" ({v['obec']})" if v.get("obec") else ""))
-        elif prikaz == "oddil":
-            argv, v = volby(argv, ("--roky", "--zdroj"))
-            if len(argv) != 3:
-                raise ValueError("oddil <svazek> <obec> <od>-<do> [--roky R] [--zdroj Z]")
-            od, do = rozsah(argv[2])
-            if v.get("roky"):
-                rozsah(v["roky"])
-            sv = data.setdefault(argv[0], {})
-            sv["oddily"] = [o for o in sv.get("oddily", []) if not stejna_obec(o["obec"], argv[1])]
-            sv["oddily"].append({"obec": argv[1], "od": od, "do": do, **{k: v[k] for k in ("roky", "zdroj") if k in v}})
-            sv["oddily"].sort(key=lambda o: o["od"])
-            uloz(data)
-            print(f"{argv[0]}: oddíl {argv[1]} = snímky {od}–{do}")
-        elif prikaz == "proslo":
-            argv, v = volby(argv, ("--obec", "--roky", "--datum"), ("--nalezeno",))
-            if len(argv) != 3:
-                raise ValueError('proslo <svazek> <od>-<do> "<co se hledalo>" [--obec O] [--roky R] [--nalezeno]')
-            od, do = rozsah(argv[1])
-            import datetime
-            sv = data.setdefault(argv[0], {})
-            sv.setdefault("proslo", []).append({"od": od, "do": do, "co": argv[2],
-                                                "datum": v.get("datum") or datetime.date.today().isoformat(),
-                                                **{k: v[k] for k in ("obec", "roky") if k in v},
-                                                **({"nalezeno": True} if v.get("nalezeno") else {})})
-            uloz(data)
-            print(f"{argv[0]}: prošlo sn. {od}–{do} – {argv[2]}")
+            print(hlaska)
+        elif prikaz == "davka":
+            argv, v = volby(argv, (), ("--zkouska",))
+            if len(argv) != 1:
+                raise ValueError("davka <zaznamy.json> [--zkouska]")
+            hlasky = davka(data, argv[0])
+            if not v.get("zkouska"):
+                uloz(data)
+            print("\n".join(hlasky))
+            print(f"{len(hlasky)} záznamů " + ("v pořádku (nic nezapsáno)" if v.get("zkouska") else "zapsáno"))
         elif prikaz == "kde":
             argv, v = volby(argv, ("--obec",))
             if len(argv) != 2:
@@ -209,7 +274,8 @@ def main(argv):
         else:
             sys.exit(f"neznámý příkaz „{prikaz}“\n\n" + __doc__.strip())
     except ValueError as e:
-        sys.exit(str(e))
+        print(e, file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

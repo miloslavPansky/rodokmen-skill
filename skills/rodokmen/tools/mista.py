@@ -74,18 +74,28 @@ def je_sidlo(r):
     return int(r.get("place_rank") or 0) >= 16
 
 
-def vyber(res):
-    """První sídlo jako (výsledek, True); bez sídla první výsledek (bar, ostrov, chráněné území…) s False."""
+def vyber(res, znama=(), jmenovci=None):
+    """První sídlo jako (výsledek, True); bez sídla první výsledek (bar, ostrov, chráněné území…) s False.
+    Je-li sídel téhož jména víc, vybere nejbližší bodům `znama`; ostatní přidá do seznamu `jmenovci`."""
     obce = [r for r in res if je_sidlo(r)]
-    return (obce[0], True) if obce else (res[0], False) if res else None
+    if not obce:
+        return (res[0], False) if res else None
+    nazev = lambda r: r.get("display_name", "").split(",")[0].strip().lower()   # noqa: E731
+    stejne = {uzemi(r.get("display_name")): r for r in reversed(obce) if nazev(r) == nazev(obce[0])}   # vesnice i její obec = jednou
+    if len(stejne) < 2 or not znama:
+        return obce[0], True
+    prvni = min(stejne.values(), key=lambda r: min(vzdalenost_km((float(r["lat"]), float(r["lon"])), b) for b in znama))
+    if jmenovci is not None:
+        jmenovci.extend(u for u, r in stejne.items() if r is not prvni)
+    return prvni, True
 
 
-def geocode(q, zeme=None):
+def geocode(q, zeme=None, znama=(), jmenovci=None):
     """(lat, lon, adresa z OSM, je_obec); nejdřív jen sídla (featuretype=settlement), když nic, tak cokoli."""
     nalez = None
     for sidla in ({"featuretype": "settlement"}, {}):
         par = {"q": q, "format": "json", "limit": 5} | sidla | ({"countrycodes": zeme} if zeme else {})
-        v = vyber(nominatim(par))
+        v = vyber(nominatim(par), znama, jmenovci)
         if v and v[1]:
             nalez = v
             break
@@ -216,12 +226,17 @@ def main():
             cache[name].update(lat=souradnice[0], lon=souradnice[1], osm="souřadnice zadané ručně")
     pozor, nove = [], []   # varování se vypíšou až pod seznamem, aby se v něm neztratila
     def uloz():
-        json.dump(cache, open(OUT, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
+        tmp = OUT + ".tmp"   # celý soubor, nebo nic
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(cache, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        os.replace(tmp, OUT)
 
     for name, e in cache.items():
         if "lat" not in e:
             try:
-                g = geocode(e.get("dotaz") or f"{name}, Česko")
+                znama, jmenovci = [b for n, x in cache.items() if n != name and (b := bod(x))], []
+                g = geocode(e.get("dotaz") or f"{name}, Česko", znama=znama, jmenovci=jmenovci)
                 if not g and e.get("dotaz", f"{name}, Česko") == f"{name}, Česko":   # výchozí dotaz: zkus sousední země
                     g = geocode(name, "sk,pl,at,de,hu")
                     if g:
@@ -237,6 +252,9 @@ def main():
                 if not g[3]:
                     pozor.append(f"POZOR: není obec – zkontrolujte: {name} → {g[2][:80]}")
                 nove.append(name)
+                if jmenovci:
+                    pozor.append(f"VÍC OBCÍ JMÉNA {name}: vybrána nejbližší ostatním místům ({uzemi(g[2])}); další: "
+                                 + "; ".join(jmenovci) + f" – jinou zadej: mista.py pridej \"{name}\" \"\" \"{name}, okres …\"")
             else:
                 pozor.append(f"NENALEZENO: {name} – upravte 'dotaz' nebo doplňte lat/lon ručně")
     for name in nove:   # až po celé dávce, ať nezáleží na pořadí míst
