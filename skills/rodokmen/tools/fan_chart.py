@@ -69,7 +69,11 @@ def years(y):
         # neznámé narození: ukázat jen úmrtí („? – před 1743“ → „† před 1743“, „– po 1921“ → „žil 1921“)
         if re.search(r"\bpo\b", tail or y):
             return "žil " + ys[-1]
-        return "† " + ("před " if "před" in y else "") + ys[-1]
+        # rozmezí a odhad úmrtí se nesmí zjednodušit na přesný rok („† 1771/1772“, „† asi 1770“ → „† ≈1770“)
+        konec = tail if re.search(r"\d{4}", tail) and not re.search(r"\d", head) else y
+        rozmezi = re.search(r"(\d{4})\s*([/–-])\s*(\d{4})", konec)
+        znacka = "před " if "před" in y else "≈" if re.search(r"(\basi\b|≈)", konec) else ""
+        return "† " + znacka + ("".join(rozmezi.groups()) if rozmezi and "před" not in y else ys[-1])
     if len(ys) == 1:
         return approx + ys[0] + ("–?" if dash else "")
     # „1889 – před 1936“ → „1889–před 1936“ (ne „1889–?“, horní odhad úmrtí se neztratí), „1849 (?)“ → „1849?“
