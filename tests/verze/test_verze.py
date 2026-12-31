@@ -6,6 +6,7 @@ Z kořene repozitáře:
 """
 import json, os, shutil, subprocess, sys, tempfile, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 vysledky = []

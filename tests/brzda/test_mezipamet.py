@@ -6,6 +6,7 @@ Mezipaměť a stav brzdy jsou v dočasné složce (RODOKMEN_SNIMKY, SLUSNE_STAV)
 """
 import os, socket, subprocess, sys, tempfile, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 sys.path.insert(0, TOOLS)

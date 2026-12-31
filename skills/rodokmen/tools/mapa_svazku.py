@@ -27,6 +27,7 @@ Použití (z kořene projektu):
 Zapisuj průběžně, hned jak na snímku přečteš rok – jeden příkaz, bez sítě. Výsledek kde je odhad: rok na snímku ověř.
 """
 import datetime, json, os, re, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
     if hasattr(_s, "reconfigure"):
@@ -41,12 +42,8 @@ def nacti():
     return json.load(open(SOUBOR, encoding="utf-8-sig")) if os.path.exists(SOUBOR) else {}
 
 
-def uloz(data):
-    tmp = SOUBOR + ".tmp"   # celý soubor, nebo nic
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({k: data[k] for k in sorted(data)}, f, ensure_ascii=False, indent=1)
-        f.write("\n")
-    os.replace(tmp, SOUBOR)
+def uloz_mapu(data):
+    uloz(SOUBOR, json.dumps({k: data[k] for k in sorted(data)}, ensure_ascii=False, indent=1) + "\n")
 
 
 def cas(text):
@@ -214,12 +211,18 @@ def davka(data, cesta):
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         sys.exit(__doc__.strip())
-    prikaz, argv = argv[0], argv[1:]
+    if argv[0] in DAVKA or argv[0] == "davka":   # zapisuje: načtení i uložení pod jedním zámkem
+        with zamek(ROOT):
+            return proved(argv[0], argv[1:])
+    return proved(argv[0], argv[1:])
+
+
+def proved(prikaz, argv):
     data = nacti()
     try:
         if prikaz in ("bod", "oddil", "proslo"):
             hlaska = pouzij(data, prikaz, argv)
-            uloz(data)
+            uloz_mapu(data)
             print(hlaska)
         elif prikaz == "davka":
             argv, v = volby(argv, (), ("--zkouska",))
@@ -227,7 +230,7 @@ def main(argv):
                 raise ValueError("davka <zaznamy.json> [--zkouska]")
             hlasky = davka(data, argv[0])
             if not v.get("zkouska"):
-                uloz(data)
+                uloz_mapu(data)
             print("\n".join(hlasky))
             print(f"{len(hlasky)} záznamů " + ("v pořádku (nic nezapsáno)" if v.get("zkouska") else "zapsáno"))
         elif prikaz == "kde":

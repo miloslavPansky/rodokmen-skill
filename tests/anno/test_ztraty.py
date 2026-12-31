@@ -6,6 +6,7 @@ ANNO filtruje titul parametrem selectedFilters=title:<zkratka> (parametr title= 
 víc filtrů naráz se sčítá jako „a zároveň“, proto se tituly hledají po jednom.
 """
 import contextlib, io, os, sys
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 sys.path.insert(0, TOOLS)

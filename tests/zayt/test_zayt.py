@@ -4,6 +4,7 @@ Spuštění z kořene repa:
   python3 -I tests/zayt/test_zayt.py skills/rodokmen/tools
 """
 import contextlib, io, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.parse
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 TOOLS = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen/tools")
 tmp = tempfile.mkdtemp()
 os.environ["SLUSNE_STAV"], os.environ["RODOKMEN_SNIMKY"] = os.path.join(tmp, "stav"), os.path.join(tmp, "snimky")

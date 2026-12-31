@@ -190,8 +190,10 @@ def draw_boxes(src, dst, boxes, small):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+    tmp = f"{path}.{os.getpid()}.tmp"   # naráz: souběžná kontrola nebo sestavení nepřečte půlku souboru
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+    os.replace(tmp, path)
 
 
 def login_files(cfg):
@@ -478,7 +480,7 @@ def main():
         os.remove(old_rodiny)
 
     hrefs = os.path.join(gen_dir, "fan_hrefs.json")
-    json.dump({k: f"/osoba/{s}/" for k, s in slugs.items()}, open(hrefs, "w", encoding="utf-8", newline="\n"))
+    write(hrefs, json.dumps({k: f"/osoba/{s}/" for k, s in slugs.items()}))
     subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "fan_chart.py"),
                     os.path.join(gen_dir, "fan.svg"), "--web", hrefs], check=True, capture_output=True)
 
@@ -521,9 +523,7 @@ def main():
                 if sub == "zdroje":
                     nakresleno[key] = boxes   # až po úspěšném nakreslení nebo zkopírování
     finally:   # i po pádu uložit, co už je hotové; zápis přes dočasný soubor, aby nezůstala půlka
-        tmp = nakresleno_json + ".tmp"
-        write(tmp, json.dumps(nakresleno, ensure_ascii=False, sort_keys=True))
-        os.replace(tmp, nakresleno_json)
+        write(nakresleno_json, json.dumps(nakresleno, ensure_ascii=False, sort_keys=True))
     print(f"{len(people)} osob, {len(families)} rodin, {len(records)} zápisů, {len(lines)} rodů, {len(places)} míst; "
           f"zkopírováno {copied} obrázků; přihlášení {'zapnuté' if gated else 'VYPNUTÉ (web je otevřený)'}")
 

@@ -6,6 +6,7 @@ Z kořene repozitáře:
   python3 -I tests/web/test_cloudflare.py skills/rodokmen
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 vysledky = []

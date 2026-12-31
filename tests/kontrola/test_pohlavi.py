@@ -5,6 +5,7 @@ Z kořene repozitáře:
   python3 -I tests/kontrola/test_pohlavi.py skills/rodokmen/tools/kontrola.py
 """
 import importlib.util, json, os, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 KONTROLA = os.path.abspath(sys.argv[1])
 spec = importlib.util.spec_from_file_location("kontrola", KONTROLA)

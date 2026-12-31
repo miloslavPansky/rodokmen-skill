@@ -7,6 +7,7 @@ Z kořene repozitáře:
 Nic nestahuje: brzda jen rezervuje sloty v dočasném stavu, kontrola běží v dočasném projektu.
 """
 import importlib.util, os, shutil, subprocess, sys, tempfile, threading, time
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")

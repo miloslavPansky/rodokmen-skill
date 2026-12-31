@@ -7,6 +7,7 @@ dostane jeho adresu přes --url, takže na Netlify nechodí. Potřebuje Node.js.
 """
 import os, shutil, subprocess, sys, tempfile, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 SABLONA = os.path.join(SKILL, "template", "web")

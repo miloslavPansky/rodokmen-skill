@@ -7,6 +7,7 @@ Každý případ si postaví vlastní dočasný projekt (data/osoby.py, zaznamy.
 zkopíruje do něj kontrola.py a pustí ji. Nic nestahuje, jen standardní knihovna.
 """
 import json, os, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 KONTROLA = os.path.abspath(sys.argv[1])
 PY = [sys.executable, "-I", "-X", "utf8"]

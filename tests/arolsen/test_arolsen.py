@@ -6,6 +6,7 @@ Z kořene repozitáře:
 Nic nestahuje: API Arolsenu se nahradí simulací (post()). Stav souhlasu a brzdy je v dočasných složkách.
 """
 import contextlib, importlib.util, io, os, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")

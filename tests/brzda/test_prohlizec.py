@@ -5,6 +5,7 @@ Z kořene repozitáře:
 Mezipaměť je v dočasné složce (RODOKMEN_SNIMKY). Nic nestahuje, ImageMagick nepotřebuje.
 """
 import base64, json, os, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 CACHE = os.path.join(TOOLS, "cache.py")

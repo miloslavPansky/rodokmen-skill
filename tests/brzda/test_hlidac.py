@@ -10,6 +10,7 @@ Případy vznikly z testů hooku na Windows (PR #53). Stav 0.6.0 na Windows 11, 
 přes PowerShell 0 z 59 – příkaz hooku se nespustí (chybí &), skončí kódem 1 a pustí všechno.
 """
 import json, os, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 SKILL = os.path.abspath(sys.argv[1])          # …/skills/rodokmen (tools/hlidac_site.py, tools/novy_projekt.py)
 sys.path.insert(0, os.path.join(SKILL, "tools"))

@@ -23,6 +23,7 @@ stejného jména. Vystěhovalci (Chicago, Vídeň) varování dostanou taky, jen
 Položka může mít "hypoteza": true a "rod": <Kekulé 8–15> – pak se na mapě ukáže jako hypotéza bez osob.
 """
 import json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
@@ -196,8 +197,12 @@ def navrhni(argv, cache):
     print("Shoda je jen vodítko: čtení ověř na snímku (číslo domu, panství, farnost) a teprve pak obec zapiš.")
 
 
+def nacti():
+    return json.load(open(OUT, encoding="utf-8-sig")) if os.path.exists(OUT) else {}
+
+
 def main():
-    cache = json.load(open(OUT, encoding="utf-8-sig")) if os.path.exists(OUT) else {}
+    cache, puvodni = nacti(), nacti()
     argv = sys.argv
     if argv[1:2] == ["navrhni"]:
         return navrhni(argv[2:], cache)
@@ -225,12 +230,11 @@ def main():
         if souradnice:
             cache[name].update(lat=souradnice[0], lon=souradnice[1], osm="souřadnice zadané ručně")
     pozor, nove = [], []   # varování se vypíšou až pod seznamem, aby se v něm neztratila
-    def uloz():
-        tmp = OUT + ".tmp"   # celý soubor, nebo nic
-        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(cache, f, ensure_ascii=False, indent=1)
-            f.write("\n")
-        os.replace(tmp, OUT)
+    @zamek(ROOT)
+    def uloz_mista():   # změněná místa do čerstvě načteného souboru: hledání trvá a mezitím mohl zapsat jiný nástroj
+        nyni = nacti()
+        nyni.update({n: e for n, e in cache.items() if e != puvodni.get(n)})
+        uloz(OUT, json.dumps(nyni, ensure_ascii=False, indent=1) + "\n")
 
     for name, e in cache.items():
         if "lat" not in e:
@@ -242,7 +246,7 @@ def main():
                     if g:
                         pozor.append(f"MIMO ČESKO: {name} → {g[2][:80]} – zkontroluj, že je to ono")
             except (Nedostupny, slusne.Zastaveno) as chyba:   # hotová místa neztratit, jedna srozumitelná věta
-                uloz()
+                uloz_mista()
                 duvod = f" ({chyba})" if isinstance(chyba, Nedostupny) else ""
                 sys.exit(f"Geokodér OpenStreetMap teď neodpovídá{duvod} – místa dohledaná do teď jsem uložil, zbytek "
                          f"zkus za chvíli znovu (od „{name}“). Malou osadu přidáš i bez něj: "
@@ -261,7 +265,7 @@ def main():
         n = nejblizsi(name, cache)
         if n and n[0] > VZDALENE_KM:
             pozor.append(f"POZOR: {name} je {n[0]:.0f} km od nejbližšího místa ({n[1]}) – je to ono? {cache[name]['osm'][:80]}")
-    uloz()
+    uloz_mista()
     for n, e in cache.items():
         print(f"{n:28} {str(e.get('lat', '?')):>8} {str(e.get('lon', '?')):>8}  hledá „{e.get('re')}“  {e.get('osm', '')[:60]}")
     for name in nove:   # nové místo výrazně pod seznamem: jmenovci obcí se pletou nejčastěji

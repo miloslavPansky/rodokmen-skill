@@ -5,6 +5,7 @@ Z kořene repozitáře:
 Na archiv nechodí: get() se nahradí uloženými výřezy stránek (hledani_*.html, stav 5. 11. 2026).
 """
 import contextlib, io, os, sys
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 TU = os.path.dirname(os.path.abspath(__file__))
