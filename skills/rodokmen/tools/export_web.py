@@ -8,7 +8,7 @@ web/nginx.conf, web/apache.htaccess a web/netlify/edge-functions/brana.js.
 
 Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/export_web.py`, na Windows `python -I -X utf8 …`).
 """
-import hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
+import collections, hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -166,6 +166,30 @@ def placeholder(p):
     return p["n"].startswith(("otec neuveden", "matka neuvedena")) or p["n"] in ("", "?")
 
 
+def adresy_osob(lide, stejni=()):
+    """Číslo osoby → adresa na webu (slug): jméno a rok narození, u jmenovců se stejnou adresou navíc číslo osoby.
+    Číslo dostanou VŠICHNI jmenovci. Kdyby první z nich měl adresu bez čísla, převzala by ji později přidaná osoba
+    s nižším číslem a dosavadní odkazy by potichu vedly na někoho jiného; takhle odkaz přestane platit a kontrola ho ohlásí."""
+    zaklad = {}
+    for k in sorted(lide):
+        p = lide[k]
+        if placeholder(p) or k in stejni:
+            continue
+        yv = (p.get("y") or "").strip()
+        ys = [] if yv.startswith(("?", "†")) else re.findall(r"\d{4}", yv)   # rok úmrtí do adresy nedávat
+        zaklad[k] = slugify(p["n"] + (" " + ys[0] if ys else ""))
+    pocet = collections.Counter(zaklad.values())
+    volne = {s for s, n in pocet.items() if s and n == 1}
+    adresy = {}
+    for k, s in zaklad.items():
+        if s not in volne:
+            s = f"{s}-{k}".strip("-")
+            while s in volne:   # „anna“ č. 1800 a „Anna * 1800“: adresa s rokem patří té s rokem
+                s += "-o"
+        adresy[k] = s
+    return adresy
+
+
 def magick_bin():   # ImageMagick 7 (magick), jinak 6 (convert) – ten ale ne na Windows, tam je convert.exe jiný program
     return shutil.which("magick") or (os.name != "nt" and shutil.which("convert")) or None
 
@@ -293,18 +317,7 @@ def main():
     docs_cfg = jload("dokumenty.json", [])
     recs = {r["key"]: r for r in record_rows()}
 
-    slugs, used = {}, set()
-    for k in sorted(P):
-        p = P[k]
-        if placeholder(p) or k in SAME:
-            continue
-        yv = (p.get("y") or "").strip()
-        ys = [] if yv.startswith(("?", "†")) else re.findall(r"\d{4}", yv)   # rok úmrtí do adresy nedávat
-        s = slugify(p["n"] + (" " + ys[0] if ys else ""))
-        if s in used or not s:
-            s = f"{s}-{k}"
-        used.add(s)
-        slugs[k] = s
+    slugs = adresy_osob(P, SAME)
     for a, c in list(SAME.items()):
         if c not in slugs:   # hlavní osoba je zástupná (bez jména) nebo chybí – alias nemá kam ukazovat
             print(f"POZOR: SAME {a} -> {c} – osoba {c} je zástupná nebo chybí, alias vynechávám (oprav data/osoby.py)")
