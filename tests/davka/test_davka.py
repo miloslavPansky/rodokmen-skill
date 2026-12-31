@@ -26,7 +26,7 @@ def rozmer(f):
 def projekt():
     tmp = tempfile.mkdtemp(prefix="davka_")
     os.makedirs(os.path.join(tmp, "tools"))
-    for n in ("davka_zapisu.py", "vyrez.py", "zapis.py", "ramecek.py"):
+    for n in ("davka_zapisu.py", "vyrez.py", "zapis.py", "ramecek.py", "zamek.py", "sdilena_slozka.py"):
         shutil.copy(os.path.join(TOOLS, n), os.path.join(tmp, "tools", n))
     os.makedirs(os.path.join(tmp, "data"))
     os.makedirs(os.path.join(tmp, "pracovni"))

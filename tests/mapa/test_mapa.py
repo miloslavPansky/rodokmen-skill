@@ -7,6 +7,7 @@ Případy jsou z praxe: osoba se objevila na mapě v obci, kde nežila (fara, ok
 nebo nevěsty). Nic nestahuje, kontrola běží v dočasném projektu.
 """
 import importlib.util, json, os, re, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")

@@ -11,6 +11,7 @@ Ověřeno na Windows 11 (Python 3.13, Git Bash, PowerShell 7) 2. 11. 2026; na ma
 """
 import os, subprocess, sys, tempfile, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 SL = os.path.abspath(sys.argv[1])
 TOOLS = os.path.dirname(SL)

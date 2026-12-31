@@ -5,6 +5,7 @@ Z kořene repozitáře:
 Na archiv nechodí: get() se nahradí uloženou stránkou (amtsbuch_kolinec_k05.html, stav 9. 12. 2026).
 """
 import contextlib, io, json, os, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 TU = os.path.dirname(os.path.abspath(__file__))

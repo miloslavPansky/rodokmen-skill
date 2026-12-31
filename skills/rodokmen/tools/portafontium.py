@@ -40,6 +40,7 @@ if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):   # nápověda místo p
     sys.exit(__doc__.strip())
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
 import cache  # noqa: E402 – sdílená mezipaměť obrázků (tools/cache.py): výřez a náhled z uloženého snímku
+from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -159,8 +160,7 @@ def kniha_page(kniha):
         return kniha, open(path, encoding="utf-8").read()
     page = get(url)
     if "data-iip-path" in page:   # kešuj jen opravdovou stránku knihy se snímky
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(page)
+        uloz(path, page)   # naráz: souběžný dotaz nepřečte půlku stránky
     return kniha, page
 
 
@@ -230,8 +230,7 @@ def snimek(kniha, n, out, nahled=False, crop=None):
         if not data.startswith(b"\xff\xd8"):
             sys.exit("Porta fontium nevrátil obrázek JPEG (zkus to později)")
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-        with open(out, "wb") as f:
-            f.write(data)
+        uloz(out, data)
     print(out, f"{os.path.getsize(out) // 1024} kB", "odkaz:", BASE + link)
 
 
@@ -367,8 +366,7 @@ def _stranka(url, nazev):
         return open(path, encoding="utf-8").read()
     page = get(url)
     if "/census/" in page or "/iipimage/" in page:
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(page)
+        uloz(path, page)   # naráz: souběžný dotaz nepřečte půlku stránky
     return page
 
 
@@ -461,6 +459,11 @@ def domy(id_):
 
 def svazek(kniha):
     kniha, fields, scans, _ = info(kniha)
+    zapis_svazek(kniha, fields, scans)   # stahování je hotové, pod zámkem jen zápis
+
+
+@zamek(ROOT)
+def zapis_svazek(kniha, fields, scans):
     path = os.path.join(ROOT, "data", "svazky.json")
     d = json.load(open(path, encoding="utf-8-sig")) if os.path.exists(path) else {}
     if kniha.isdigit():   # dům ze sčítání lidu
@@ -495,8 +498,7 @@ def svazek(kniha):
         url = f"{BASE}/register/{ARCHIV}/{kniha}"
     d[klic] = {"archiv": archiv, "portal": "Porta fontium", "svazek": f"{sig}, {typ}".strip(", "),
                "popis": popis[:300], "snimku": len(scans), "url": url}
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
+    uloz(path, json.dumps(d, ensure_ascii=False, indent=1))
     print(klic, "->", d[klic]["svazek"])
 
 

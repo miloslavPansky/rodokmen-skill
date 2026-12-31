@@ -5,6 +5,7 @@ odhad vypadal jako doložený rok) a že tvar „* asi 1633 – † 1716“ nezt
 Jen standardní knihovna.  Z kořene repozitáře:  python3 -I tests/roky/test_roky.py
 """
 import os, sys
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 KOREN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(KOREN, "skills", "rodokmen", "tools")

@@ -22,6 +22,7 @@ import concurrent.futures as cf
 import xml.etree.ElementTree as ET
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
 import cache  # noqa: E402 – výřez a zmenšení z uloženého skenu
+from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -291,14 +292,15 @@ if __name__ == "__main__":
     if sys.argv[2] == "svazek":
         root = os.environ.get("RODOKMEN_PROJEKT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         path = os.path.join(root, "data", "svazky.json")
-        sv = json.load(open(path, encoding="utf-8-sig")) if os.path.exists(path) else {}
         fond, _, rest = vol["name"].partition(": ")
-        sv[apu[:8]] = dict(archiv=fond if rest else "", portal="ARON", svazek=rest or vol["name"],
+        zaznam = dict(archiv=fond if rest else "", portal="ARON", svazek=rest or vol["name"],
                            popis=(vol.get("description") or "")[:300], snimku=len(tiles),
                            url=f"https://aron.vychodoceskearchivy.cz/apu/{vol['id']}")
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(sv, f, ensure_ascii=False, indent=1)
-        print(apu[:8], "->", sv[apu[:8]]["svazek"])
+        with zamek(root):
+            sv = json.load(open(path, encoding="utf-8-sig")) if os.path.exists(path) else {}
+            sv[apu[:8]] = zaznam
+            uloz(path, json.dumps(sv, ensure_ascii=False, indent=1))
+        print(apu[:8], "->", zaznam["svazek"])
         sys.exit(0)
     if sys.argv[2] == "link":
         n = int(sys.argv[3])

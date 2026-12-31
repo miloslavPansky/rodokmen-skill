@@ -9,6 +9,7 @@ Použití:
   ramecek.py <klic> --nahled      jen znovu vytvoří kontrolní obrázek
 """
 import glob, json, os, shutil, subprocess, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -41,6 +42,10 @@ def preview(key, boxes):
     return out
 
 
+def nacti():
+    return json.load(open(PATH, encoding="utf-8-sig")) if os.path.exists(PATH) else {}
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -48,7 +53,7 @@ def main():
     magick()   # bez ImageMagicku skončit dřív, než se rámeček zapíše
     if not os.path.exists(os.path.join(ROOT, "vyrezy", key + ".jpg")):   # rámeček se kreslí do výřezu – nejdřív výřez
         sys.exit(f"Chybí výřez vyrezy/{key}.jpg – nejdřív ho udělej (tools/vyrez.py), pak rámeček. Nic jsem nezapsal.")
-    data = json.load(open(PATH, encoding="utf-8-sig")) if os.path.exists(PATH) else {}
+    data = nacti()
     if sys.argv[2] == "--nahled":
         print(preview(key, data.get(key, {}).get("boxes", [])))
         return
@@ -68,8 +73,10 @@ def main():
     for b in boxes:
         if len(b) != 4 or not (0 <= b[0] < b[2] <= 1 and 0 <= b[1] < b[3] <= 1):
             sys.exit(f"Špatný rámeček {b}: musí být x0,y0,x1,y1 v rozsahu 0..1 a x0<x1, y0<y1")
-    data[key] = dict(boxes=boxes, status="ok", note=note)
-    json.dump(data, open(PATH, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
+    with zamek(ROOT):   # znovu načíst: mezitím mohl zapsat jiný nástroj
+        data = nacti()
+        data[key] = dict(boxes=boxes, status="ok", note=note)
+        uloz(PATH, json.dumps(data, ensure_ascii=False, indent=1))
     print("zapsáno; zkontrolujte:", preview(key, boxes))
 
 

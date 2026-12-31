@@ -7,6 +7,7 @@ Založí dočasné projekty přes novy_projekt.py (ukázka a malý umělý strom
 zpět přes ged_import.read(). Nic nestahuje.
 """
 import importlib.util, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TOOLS = os.path.join(REPO, "skills", "rodokmen", "tools")

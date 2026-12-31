@@ -4,6 +4,7 @@ Spuštění z kořene repa:
   python3 -I tests/folio/test_folio.py skills/rodokmen/tools
 """
 import os, subprocess, sys
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 NASTROJ = os.path.join(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen/tools", "folio.py")
 ok = celkem = 0
 

@@ -36,6 +36,7 @@ jobs:
       - name: Testy
         run: |
           S=skills/rodokmen; T=$S/tools; rc=0
+          export RODOKMEN_PROJEKT=$RUNNER_TEMP/cizi_data; mkdir -p "$RODOKMEN_PROJEKT"   # past: test nesmí sáhnout na data z prostředí
           zkus() { echo "::group::$*"; if "$@"; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::Selhalo: $*"; rc=1; fi; }
           zkus python3 -I tests/aktualizace/test_aktualizace.py $S
           zkus python3 -I tests/anno/test_ztraty.py $T
@@ -84,7 +85,9 @@ jobs:
           zkus python3 -I tests/roky/test_roky.py
           zkus python3 -I tests/souhlas/test_souhlas.py
           zkus python3 -I tests/web/test_ramecky.py $S
+          zkus python3 -I tests/zamek/test_zamek.py $T
           zkus python3 -I tests/zayt/test_zayt.py $T
+          [ -z "$(ls -A "$RODOKMEN_PROJEKT")" ] || { echo "::error::Test zapsal do složky dat z prostředí:"; find "$RODOKMEN_PROJEKT"; rc=1; }
           exit $rc
 
       - name: Ukázkový web (novy_projekt --ukazka, data, build)

@@ -130,6 +130,8 @@ Základní smyčka pro každou osobu:
 Pravidla, která chrání kvalitu:
 - **Než něco ohlásíš jako nové, prohledej** `data/osoby.py`, `data/zaznamy.json` a `data/research_log.md`
   (jméno, místo, rok). Snadno „objevíš“ něco, co už v datech je.
+- **Souběh:** nástroje, které zapisují do `data/`, se zamykají samy (`tools/zamek.py`) a smějí běžet najednou. Nový nástroj: načíst, změnit a uložit
+  pod `zamek(ROOT)`, stahovat mimo něj, ukládat přes `uloz()`. Vlastní zápis do `data/` bez zámku může smazat cizí změnu.
 - **Zápis do dat:** `zaznamy`, `svazky`, `prepisy`, `dokumenty` přes `python3 -I tools/zapis.py <soubor> <klíč> pracovni/x.json`
   (objekt napiš do `pracovni/x.json`, nástroj změní jen tu položku; `--sloucit` změní jen uvedená pole); odkaz na zápis u osoby v `osoby.py` přes
   `tools/zapis.py odkaz` (ohlídá uvozovky a čárky), ostatní úpravy `osoby.py` a markdown nástrojem pro úpravu souborů.

@@ -32,6 +32,7 @@ import glob, html, http.client, http.cookiejar, json, os, re, shutil, subprocess
 import urllib.error, urllib.parse, urllib.request
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
 import cache  # noqa: E402 – sdílená mezipaměť snímků (tools/cache.py)
+from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -353,6 +354,7 @@ def snimek(druh, xid, n, out, volby):
 
 # ---------- svazky.json ----------
 
+@zamek(ROOT)
 def zapis_svazek(klic, zaznam):
     path = os.path.join(ROOT, "data", "svazky.json")
     d = {}
@@ -360,8 +362,7 @@ def zapis_svazek(klic, zaznam):
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
     d[klic] = zaznam
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
+    uloz(path, json.dumps(d, ensure_ascii=False, indent=1))
     print(f"{klic} -> {zaznam['svazek']}")
 
 

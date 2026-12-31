@@ -7,6 +7,7 @@ Z kořene repozitáře:
 Na Windows `python -I -X utf8`. Skončí kódem 1, když některý případ selže.
 """
 import glob, os, shutil, subprocess, sys, tempfile, time, traceback
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 RADKY = [f"radek {i}" for i in range(1, 21)]
@@ -158,7 +159,7 @@ def pripady(koren):
     vlastni_uvod = zmen(RADKY, 2, "radek 3 vlastni")
     zapis(proj("web", "src", "uvod.astro"), text(vlastni_uvod))
     zapis(sab("src", "uvod.astro"), text(zmen(RADKY, 17, "radek 18 novy")))
-    out = spust(s, p, env={**os.environ, "PATH": os.path.dirname(sys.executable)})
+    out = spust(s, p, env={**os.environ, "PATH": os.path.join(p, "prazdna-slozka")})   # git může ležet i vedle pythonu
     assert cti(proj("web", "src", "uvod.astro")) == text(vlastni_uvod), out
     assert "web/src/uvod.astro" in sekce(out, "Ke kontrole"), out
     out = spust(s, p)

@@ -3,6 +3,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+import os
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills" / "rodokmen" / "tools"))
 from kontrola import research_log_stats  # noqa: E402

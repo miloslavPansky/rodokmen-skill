@@ -6,6 +6,7 @@ Z kořene repozitáře:
   python3 -I tests/brzda/test_hook_windows.py skills/rodokmen
 """
 import os, shutil, sys
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 sys.path.insert(0, os.path.join(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen"), "tools"))
 import novy_projekt  # noqa: E402

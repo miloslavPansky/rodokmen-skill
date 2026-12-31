@@ -8,6 +8,7 @@ přehled /contents/census, soudní okres Plánice 1880 a 1921, domy obce Neproch
 Ostatní roky okresu vrací prázdnou stránku (obec v nich „není“).
 """
 import contextlib, io, json, os, shutil, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 TU = os.path.dirname(os.path.abspath(__file__))

@@ -6,6 +6,7 @@ Z kořene repozitáře:
 Pracuje jen se soubory (`soubory`), nic nestahuje; potřebuje ImageMagick (magick).
 """
 import glob, os, shutil, subprocess, sys, tempfile
+for _p in ("RODOKMEN_PROJEKT", "RODOKMEN_WEB", "RODOKMEN_TOOLS"): os.environ.pop(_p, None)   # nikdy nad skutečnými daty z prostředí (kontejner)
 
 TOOLS = os.path.abspath(sys.argv[1])
 PY = [sys.executable, "-I", "-X", "utf8"]

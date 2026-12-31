@@ -23,6 +23,7 @@ nástroj nic nezmění a vypíše je (pak --sloucit, nebo --prepsat). Python skr
     Hromadně pro celý strom: ged_import.py <strom.ged> "Výchozí osoba" --ged-id --zapsat.
 """
 import ast, json, os, re, sys
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from zamek import uloz, zamek  # noqa: E402 – souběžné zápisy do dat (tools/zamek.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -78,6 +79,7 @@ def nacti_osoby(src):
     return ns
 
 
+@zamek(ROOT)
 def odkaz(osoba, klice):
     path = os.path.join(ROOT, "data", "osoby.py")
     src = open(path, "rb").read()
@@ -169,13 +171,11 @@ def odkaz(osoba, klice):
         if po.get(jmeno) != ocekavane.get(jmeno):
             sys.exit(f"Úprava by změnila i {jmeno} – nic jsem nezapsal, uprav ručně.")
 
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(novy)
-    os.replace(tmp, path)
+    uloz(path, novy)
     print(f"data/osoby.py: {popis} – přidán zápis {', '.join(nove)}")
 
 
+@zamek(ROOT)
 def nastav(k, pole):
     """Nastaví u osoby k v P (data/osoby.py) textová pole (např. ged, uid): existující hodnotu nahradí, chybějící
     pole přidá na konec dict(…). Zbytek souboru zůstane doslova; pojistka jako u odkaz()."""
@@ -229,49 +229,15 @@ def nastav(k, pole):
     for jmeno in ("P", "SIDE", "LINES", "ISSUES", "HYPOTEZY", "SAME"):
         if po.get(jmeno) != ocekavane.get(jmeno):
             sys.exit(f"Úprava by změnila i {jmeno} – nic jsem nezapsal, uprav ručně.")
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(novy)
-    os.replace(tmp, path)
+    uloz(path, novy)
     print(f"data/osoby.py: osoba {k} ({stare.get('n')}) – " + ", ".join(f"{a}={b}" for a, b in zmeny.items()))
 
 
-def main():
-    if sys.argv[1:2] == ["ged"]:
-        if len(sys.argv) not in (4, 5) or not re.fullmatch(r"\d+", sys.argv[2]) \
-                or not re.fullmatch(r"@[^@\s]+@", sys.argv[3]):
-            sys.exit("Použití: zapis.py ged <číslo osoby> <@I…@> [<uid>]  (ID osoby z původního GEDCOM, např. @I500001@)")
-        return nastav(int(sys.argv[2]), {"ged": sys.argv[3], **({"uid": sys.argv[4]} if len(sys.argv) == 5 else {})})
-    if sys.argv[1:2] == ["odkaz"]:
-        if len(sys.argv) < 4:
-            sys.exit(__doc__)
-        return odkaz(sys.argv[2], sys.argv[3:])
-    args = [a for a in sys.argv[1:] if a not in ("--sloucit", "--prepsat")]
-    sloucit, prepsat = "--sloucit" in sys.argv, "--prepsat" in sys.argv
-    if sloucit and prepsat:
-        sys.exit("--sloucit a --prepsat nejdou spolu – vyber jedno.")
-    if len(args) == 2 and args[0] in SEZNAMY:   # zaznamy, dokumenty: klíč stačí ve vstupu („klic“, „img“)
-        args = [args[0], None, args[1]]
-    if len(args) != 3 or args[0] not in {*SEZNAMY, *SLOVNIKY}:
-        sys.exit(__doc__)
-    nazev, klic, vstup = args
+@zamek(ROOT)
+def poloz(nazev, klic, obj, sloucit, prepsat):
+    """Přidá nebo nahradí jednu položku v data/<nazev>.json, zbytek souboru zůstane doslova."""
     path = os.path.join(ROOT, "data", nazev + ".json")
-    try:
-        obj = json.load(sys.stdin if vstup == "-" else open(vstup, encoding="utf-8-sig"))
-    except (OSError, ValueError) as e:
-        sys.exit(f"Vstup {vstup} není platný JSON: {e}")
-    if not isinstance(obj, dict):
-        sys.exit("Vstup musí být jeden objekt JSON ({…}).")
     seznam = nazev in SEZNAMY
-    if seznam and klic is None:
-        klic = obj.get(SEZNAMY[nazev])
-        if not klic:
-            sys.exit(f"Bez klíče v příkazu musí vstup mít pole „{SEZNAMY[nazev]}“ – nebo zadej klíč: "
-                     f"zapis.py {nazev} <klíč> {vstup}")
-    if seznam and obj.setdefault(SEZNAMY[nazev], klic) != klic:
-        sys.exit(f"Klíč „{klic}“ nesedí s „{SEZNAMY[nazev]}“ ve vstupu („{obj[SEZNAMY[nazev]]}“).")
-    if seznam:   # klíč vždy jako první pole položky, ať je zápis v souboru čitelný
-        obj = {SEZNAMY[nazev]: klic, **{k: v for k, v in obj.items() if k != SEZNAMY[nazev]}}
     text = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
     try:
         data = json.loads(text) if text.strip() else ([] if seznam else {})
@@ -304,11 +270,46 @@ def main():
                 + jako(text, s, e, nove) + text[e:])
     json.loads(text)   # pojistka: výsledek musí být platný JSON
 
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    os.replace(tmp, path)   # celý soubor naráz – při chybě nezůstane rozepsaný
+    uloz(path, text)
     print(f"data/{nazev}.json: {'přidáno' if idx is None else 'změněno'} „{klic}“")
+
+
+def main():
+    if sys.argv[1:2] == ["ged"]:
+        if len(sys.argv) not in (4, 5) or not re.fullmatch(r"\d+", sys.argv[2]) \
+                or not re.fullmatch(r"@[^@\s]+@", sys.argv[3]):
+            sys.exit("Použití: zapis.py ged <číslo osoby> <@I…@> [<uid>]  (ID osoby z původního GEDCOM, např. @I500001@)")
+        return nastav(int(sys.argv[2]), {"ged": sys.argv[3], **({"uid": sys.argv[4]} if len(sys.argv) == 5 else {})})
+    if sys.argv[1:2] == ["odkaz"]:
+        if len(sys.argv) < 4:
+            sys.exit(__doc__)
+        return odkaz(sys.argv[2], sys.argv[3:])
+    args = [a for a in sys.argv[1:] if a not in ("--sloucit", "--prepsat")]
+    sloucit, prepsat = "--sloucit" in sys.argv, "--prepsat" in sys.argv
+    if sloucit and prepsat:
+        sys.exit("--sloucit a --prepsat nejdou spolu – vyber jedno.")
+    if len(args) == 2 and args[0] in SEZNAMY:   # zaznamy, dokumenty: klíč stačí ve vstupu („klic“, „img“)
+        args = [args[0], None, args[1]]
+    if len(args) != 3 or args[0] not in {*SEZNAMY, *SLOVNIKY}:
+        sys.exit(__doc__)
+    nazev, klic, vstup = args
+    try:
+        obj = json.load(sys.stdin if vstup == "-" else open(vstup, encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        sys.exit(f"Vstup {vstup} není platný JSON: {e}")
+    if not isinstance(obj, dict):
+        sys.exit("Vstup musí být jeden objekt JSON ({…}).")
+    seznam = nazev in SEZNAMY
+    if seznam and klic is None:
+        klic = obj.get(SEZNAMY[nazev])
+        if not klic:
+            sys.exit(f"Bez klíče v příkazu musí vstup mít pole „{SEZNAMY[nazev]}“ – nebo zadej klíč: "
+                     f"zapis.py {nazev} <klíč> {vstup}")
+    if seznam and obj.setdefault(SEZNAMY[nazev], klic) != klic:
+        sys.exit(f"Klíč „{klic}“ nesedí s „{SEZNAMY[nazev]}“ ve vstupu („{obj[SEZNAMY[nazev]]}“).")
+    if seznam:   # klíč vždy jako první pole položky, ať je zápis v souboru čitelný
+        obj = {SEZNAMY[nazev]: klic, **{k: v for k, v in obj.items() if k != SEZNAMY[nazev]}}
+    poloz(nazev, klic, obj, sloucit, prepsat)
 
 
 if __name__ == "__main__":
