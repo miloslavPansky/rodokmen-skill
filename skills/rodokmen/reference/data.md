@@ -143,7 +143,7 @@ Viz `web.md`.
 - `archivni_dotazy.md`, `udaje_od_rodiny.md` – volný text.
 
 ## Odkazy na osoby (slug)
-Slug = jméno bez diakritiky + rok, např. `jan-novak-1890`; při kolizi přidá číslo osoby. Přesné slugy po `npm run data`
+Slug = jméno bez diakritiky + rok, např. `jan-novak-1890`; mají-li dva jmenovci stejný slug, přidá číslo osoby oběma. Přesné slugy po `npm run data`
 v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změní – oprav odkazy v textech.
 Při přečíslování předků promítni změny do `SIDE.k`, klíčů `LINES`, číselných odkazů v `web.json` i odkazů na osoby
 v příbězích; potom spusť kontrolu a znovu vytvoř web.

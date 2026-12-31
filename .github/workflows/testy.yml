@@ -83,6 +83,7 @@ jobs:
           zkus python3 -I tests/obeti/test_obeti.py
           zkus python3 -I tests/portafontium/test_scitani_rada.py $T
           zkus python3 -I tests/roky/test_roky.py
+          zkus python3 -I tests/adresy/test_adresy.py
           zkus python3 -I tests/souhlas/test_souhlas.py
           zkus python3 -I tests/web/test_ramecky.py $S
           zkus python3 -I tests/zamek/test_zamek.py $T
