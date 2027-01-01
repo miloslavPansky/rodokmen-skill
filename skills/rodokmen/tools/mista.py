@@ -216,6 +216,11 @@ def main():
         sys.argv = argv = argv[:i] + argv[i + 2:]
     if souradnice and argv[1:2] != ["pridej"]:
         sys.exit('--souradnice jen s „pridej“: mista.py pridej "Název" --souradnice 49.6512,15.2031')
+    if any(a in ("-h", "--help") for a in argv[1:]):   # nápověda i za „pridej“ – dřív se přepínač založil jako obec
+        return print(__doc__.strip())
+    cizi = [a for a in argv[1:] if a.startswith("-")]
+    if cizi:
+        sys.exit(f"neznámý přepínač {cizi[0]} – nic se nezměnilo, použití: mista.py --help")
     if len(sys.argv) > 2 and sys.argv[1] == "pridej":
         name = sys.argv[2]
         stem = re.escape(name.split()[0][:5]) if len(name.split()) == 1 else re.escape(name)
