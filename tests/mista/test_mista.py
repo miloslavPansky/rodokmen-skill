@@ -64,6 +64,15 @@ ok("jmenovci: vybrána nejbližší známým místům", _c["Lhota"]["lat"] == 49
 _v, _c, _ = spust_mista({}, ["pridej", "Lhota"], {"Lhota, Česko": [LH_A, LH_B]})
 ok("jmenovci: bez známých míst první výsledek", _c["Lhota"]["lat"] == 50.7, _v)
 
+# přepínač místo názvu nesmí založit obec
+_v, _c, _d = spust_mista(ZNAMA, ["pridej", "--help"], {})
+ok("pridej --help: nápověda, nic nezaloží", "Použití:" in _v and _c == ZNAMA and not _d, _v)
+try:
+    spust_mista(ZNAMA, ["pridej", "--neznamy"], {})
+    ok("pridej --neznamy: odmítne", False, "prošlo")
+except SystemExit as e:
+    ok("pridej --neznamy: odmítne", "neznámý přepínač --neznamy" in str(e.code), str(e.code))
+
 # uzemi(): okres a kraj z adresy, výpis nového místa
 ok("uzemi: okres a kraj", mista.uzemi(VES["display_name"]) == "okres Liberec, Liberecký kraj", mista.uzemi(VES["display_name"]))
 ok("uzemi: bez okresu zbytek adresy", mista.uzemi("Wien, Österreich") == "Österreich")
